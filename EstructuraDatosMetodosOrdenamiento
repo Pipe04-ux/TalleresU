@@ -1,0 +1,312 @@
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        int cantidad = 50; // Vector iniciado por defecto en 50 elementos
+        int[] datos = GenerarDatos(cantidad);
+        int opcion;
+
+        do
+        {
+            Console.WriteLine("\n=== MENÚ DE ORDENAMIENTO Y BÚSQUEDA ===");
+            Console.WriteLine($"[ Tamaño actual del vector: {cantidad} ]");
+            Console.WriteLine("1. Generar nuevos datos / Cambiar tamaño");
+            Console.WriteLine("2. Burbuja (BubbleSort)");
+            Console.WriteLine("3. CocktailSort");
+            Console.WriteLine("4. Inserción (InsertionSort)");
+            Console.WriteLine("5. Selección (SelectionSort)");
+            Console.WriteLine("6. ShellSort");
+            Console.WriteLine("7. MergeSort");
+            Console.WriteLine("8. QuickSort");
+            Console.WriteLine("9. HeapSort");
+            Console.WriteLine("10. Mostrar vector original");
+            Console.WriteLine("11. Búsqueda Lineal");
+            Console.WriteLine("12. Búsqueda Binaria");
+            Console.WriteLine("13. Salir");
+            Console.Write("Seleccione una opción: ");
+
+            if (!int.TryParse(Console.ReadLine(), out opcion))
+            {
+                Console.WriteLine("Entrada inválida.");
+                continue;
+            }
+
+            if (opcion >= 2 && opcion <= 9)
+            {
+                int[] copia = (int[])datos.Clone();
+                EjecutarOrdenamiento(opcion, copia, datos);
+            }
+            else
+            {
+                switch (opcion)
+                {
+                    case 1:
+                        Console.Write("Ingrese la nueva cantidad de elementos: ");
+                        if (int.TryParse(Console.ReadLine(), out int nuevaCantidad) && nuevaCantidad > 0)
+                        {
+                            cantidad = nuevaCantidad;
+                            datos = GenerarDatos(cantidad);
+                            Console.WriteLine("Nuevos datos generados correctamente.");
+                        }
+                        else
+                        {
+                            Console.WriteLine("Cantidad no válida.");
+                        }
+                        break;
+                    case 10:
+                        Console.Write("Vector original: ");
+                        MostrarVector(datos);
+                        break;
+                    case 11:
+                        Console.Write("Valor a buscar: ");
+                        if (int.TryParse(Console.ReadLine(), out int claveL))
+                        {
+                            int idxL = BusquedaLineal(datos, claveL);
+                            Console.WriteLine(idxL != -1 ? $"Encontrado en el índice: {idxL}" : "Elemento no encontrado.");
+                        }
+                        break;
+                    case 12:
+                        Console.Write("Valor a buscar: ");
+                        if (int.TryParse(Console.ReadLine(), out int claveB))
+                        {
+                            int[] copiaB = (int[])datos.Clone();
+                            QuickSort(copiaB); // Búsqueda binaria requiere vector ordenado
+                            int idxB = BusquedaBinaria(copiaB, claveB);
+                            Console.WriteLine(idxB != -1 ? $"Encontrado en el índice: {idxB} (en vector ordenado)" : "Elemento no encontrado.");
+                        }
+                        break;
+                    case 13:
+                        Console.WriteLine("Saliendo del programa...");
+                        break;
+                    default:
+                        Console.WriteLine("Opción no válida.");
+                        break;
+                }
+            }
+
+        } while (opcion != 13);
+    }
+
+    // --- Generación y Utilidades ---
+    static int[] GenerarDatos(int cantidad)
+    {
+        int[] arr = new int[cantidad];
+        Random rnd = new Random();
+        for (int i = 0; i < cantidad; i++)
+        {
+            arr[i] = rnd.Next(1, 1000);
+        }
+        return arr;
+    }
+
+    static void MostrarResultados(int[] original, int[] ordenado, string nombre)
+    {
+        Console.WriteLine($"\nAlgoritmo: {nombre}");
+        Console.Write("Original: ");
+        MostrarVector(original);
+        Console.Write("Ordenado: ");
+        MostrarVector(ordenado);
+    }
+
+    static void MostrarVector(int[] arr)
+    {
+        
+
+    // Imprime todos los elementos sin importar la cantidad
+    Console.WriteLine("[ " + string.Join(", ", arr) + " ]");
+
+        }
+    
+
+    static void Swap(int[] arr, int i, int j)
+    {
+        int temp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = temp;
+    }
+
+    static void EjecutarOrdenamiento(int opcion, int[] copia, int[] original)
+    {
+        string nombre = "";
+        switch (opcion)
+        {
+            case 2: BubbleSort(copia); nombre = "Burbuja"; break;
+            case 3: CocktailSort(copia); nombre = "CocktailSort"; break;
+            case 4: InsertionSort(copia); nombre = "Inserción"; break;
+            case 5: SelectionSort(copia); nombre = "Selección"; break;
+            case 6: ShellSort(copia); nombre = "ShellSort"; break;
+            case 7: MergeSort(copia); nombre = "MergeSort"; break;
+            case 8: QuickSort(copia); nombre = "QuickSort"; break;
+            case 9: HeapSort(copia); nombre = "HeapSort"; break;
+        }
+        MostrarResultados(original, copia, nombre);
+    }
+
+    // --- Algoritmos de Búsqueda ---
+    static int BusquedaLineal(int[] arr, int clave)
+    {
+        for (int i = 0; i < arr.Length; i++)
+            if (arr[i] == clave) return i;
+        return -1;
+    }
+
+    static int BusquedaBinaria(int[] arr, int clave)
+    {
+        int inicio = 0, fin = arr.Length - 1;
+        while (inicio <= fin)
+        {
+            int medio = inicio + (fin - inicio) / 2;
+            if (arr[medio] == clave) return medio;
+            if (arr[medio] < clave) inicio = medio + 1;
+            else fin = medio - 1;
+        }
+        return -1;
+    }
+
+    // --- Algoritmos de Ordenamiento ---
+    static void BubbleSort(int[] arr)
+    {
+        int n = arr.Length;
+        for (int i = 0; i < n - 1; i++)
+        {
+            bool swapped = false;
+            for (int j = 0; j < n - i - 1; j++)
+            {
+                if (arr[j] > arr[j + 1])
+                {
+                    Swap(arr, j, j + 1);
+                    swapped = true;
+                }
+            }
+            if (!swapped) break;
+        }
+    }
+
+    static void CocktailSort(int[] arr)
+    {
+        bool swapped = true;
+        int start = 0, end = arr.Length - 1;
+        while (swapped)
+        {
+            swapped = false;
+            for (int i = start; i < end; ++i)
+                if (arr[i] > arr[i + 1]) { Swap(arr, i, i + 1); swapped = true; }
+            if (!swapped) break;
+            swapped = false;
+            end--;
+            for (int i = end - 1; i >= start; i--)
+                if (arr[i] > arr[i + 1]) { Swap(arr, i, i + 1); swapped = true; }
+            start++;
+        }
+    }
+
+    static void InsertionSort(int[] arr)
+    {
+        for (int i = 1; i < arr.Length; i++)
+        {
+            int key = arr[i], j = i - 1;
+            while (j >= 0 && arr[j] > key) { arr[j + 1] = arr[j]; j--; }
+            arr[j + 1] = key;
+        }
+    }
+
+    static void SelectionSort(int[] arr)
+    {
+        for (int i = 0; i < arr.Length - 1; i++)
+        {
+            int minIdx = i;
+            for (int j = i + 1; j < arr.Length; j++)
+                if (arr[j] < arr[minIdx]) minIdx = j;
+            Swap(arr, minIdx, i);
+        }
+    }
+
+    static void ShellSort(int[] arr)
+    {
+        int n = arr.Length;
+        for (int gap = n / 2; gap > 0; gap /= 2)
+            for (int i = gap; i < n; i++)
+            {
+                int temp = arr[i], j;
+                for (j = i; j >= gap && arr[j - gap] > temp; j -= gap)
+                    arr[j] = arr[j - gap];
+                arr[j] = temp;
+            }
+    }
+
+    static void MergeSort(int[] arr) => MergeSortInternal(arr, 0, arr.Length - 1);
+    
+    static void MergeSortInternal(int[] arr, int l, int r)
+    {
+        if (l < r)
+        {
+            int m = l + (r - l) / 2;
+            MergeSortInternal(arr, l, m);
+            MergeSortInternal(arr, m + 1, r);
+            Merge(arr, l, m, r);
+        }
+    }
+
+    static void Merge(int[] arr, int l, int m, int r)
+    {
+        int n1 = m - l + 1, n2 = r - m;
+        int[] L = new int[n1], R = new int[n2];
+        Array.Copy(arr, l, L, 0, n1);
+        Array.Copy(arr, m + 1, R, 0, n2);
+        int i = 0, j = 0, k = l;
+        while (i < n1 && j < n2) arr[k++] = (L[i] <= R[j]) ? L[i++] : R[j++];
+        while (i < n1) arr[k++] = L[i++];
+        while (j < n2) arr[k++] = R[j++];
+    }
+
+    static void QuickSort(int[] arr) => QuickSortInternal(arr, 0, arr.Length - 1);
+
+    static void QuickSortInternal(int[] arr, int low, int high)
+    {
+        if (low < high)
+        {
+            int pivotIndex = low + (high - low) / 2;
+            int pivot = arr[pivotIndex];
+            Swap(arr, pivotIndex, high);
+
+            int i = low;
+            for (int j = low; j < high; j++)
+            {
+                if (arr[j] < pivot)
+                {
+                    Swap(arr, i, j);
+                    i++;
+                }
+            }
+            Swap(arr, i, high);
+
+            QuickSortInternal(arr, low, i - 1);
+            QuickSortInternal(arr, i + 1, high);
+        }
+    }
+
+    static void HeapSort(int[] arr)
+    {
+        int n = arr.Length;
+        for (int i = n / 2 - 1; i >= 0; i--) Heapify(arr, n, i);
+        for (int i = n - 1; i > 0; i--)
+        {
+            Swap(arr, 0, i);
+            Heapify(arr, i, 0);
+        }
+    }
+
+    static void Heapify(int[] arr, int n, int i)
+    {
+        int largest = i, l = 2 * i + 1, r = 2 * i + 2;
+        if (l < n && arr[l] > arr[largest]) largest = l;
+        if (r < n && arr[r] > arr[largest]) largest = r;
+        if (largest != i)
+        {
+            Swap(arr, i, largest);
+            Heapify(arr, n, largest);
+        }
+    }
+}
