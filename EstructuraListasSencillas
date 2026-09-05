@@ -1,0 +1,479 @@
+#include <iostream>
+#include <string>
+#include <cstdlib>
+#include <ctime>
+#include <vector>
+#include <algorithm>
+
+using namespace std;
+
+// ==========================================
+// ESTRUCTURAS DE DATOS
+// ==========================================
+struct Vehiculo
+{
+    string placa;
+    string propietario;
+    string marca;
+    string referencia;
+    string tipo;
+    int horaEntrada;
+    int minutoEntrada;
+    int horaSalida;
+    int minutoSalida;
+    int puesto;
+    int tarifa;
+};
+
+struct Nodo
+{
+    Vehiculo vehiculo;
+    Nodo* siguiente;
+};
+
+// ==========================================
+// VARIABLES GLOBALES
+// ==========================================
+Nodo* cabeza = nullptr;
+long long caja = 0;
+
+// ==========================================
+// FUNCIONES DE VERIFICACIÓN Y AUXILIARES
+// ==========================================
+bool puestoOcupado(int puesto)
+{
+    Nodo* actual = cabeza;
+    while (actual != nullptr)
+    {
+        if (actual->vehiculo.puesto == puesto)
+        {
+            return true;
+        }
+        actual = actual->siguiente;
+    }
+    return false;
+}
+
+Nodo* buscarNodo(string placa)
+{
+    Nodo* actual = cabeza;
+    while (actual != nullptr)
+    {
+        if (actual->vehiculo.placa == placa)
+        {
+            return actual;
+        }
+        actual = actual->siguiente;
+    }
+    return nullptr;
+}
+
+string formatearHoraMilitar(int hora, int minuto)
+{
+    string h = (hora < 10 ? "0" : "") + to_string(hora);
+    string m = (minuto < 10 ? "0" : "") + to_string(minuto);
+    return h + m;
+}
+
+// ==========================================
+// GENERACIÓN ALEATORIA DE DATOS
+// ==========================================
+string generarPlaca()
+{
+    string placa = "";
+    for (int i = 0; i < 3; i++) {
+        placa += (char)('A' + rand() % 26);
+    }
+    for (int i = 0; i < 3; i++) {
+        placa += (char)('0' + rand() % 10);
+    }
+    return placa;
+}
+
+string generarPropietario()
+{
+    string nombres[] = {
+        "Carlos Gomez", "Andres Perez", "David Rodriguez", "Juan Martinez", 
+        "Luis Hernandez", "Daniel Torres", "Miguel Castro", "Pedro Ramirez", 
+        "Santiago Lopez", "Jorge Moreno", "Ana Silva", "Maria Rojas", 
+        "Laura Gomez", "Camila Diaz", "Sofia Vargas"
+    };
+    return nombres[rand() % 15];
+}
+
+string generarMarca(string tipo)
+{
+    if (tipo == "Carro") {
+        string marcas[] = { "Toyota", "Chevrolet", "Mazda", "Renault", "Kia", "Ford", "Nissan" };
+        return marcas[rand() % 7];
+    }
+    if (tipo == "Moto") {
+        string marcas[] = { "Honda", "Yamaha", "Suzuki", "AKT", "Bajaj", "KTM" };
+        return marcas[rand() % 6];
+    }
+    string marcas[] = { "GW", "Scott", "Trek", "Giant", "Specialized", "Shimano" };
+    return marcas[rand() % 6];
+}
+
+string generarReferencia(string tipo)
+{
+    if (tipo == "Carro") {
+        string referencias[] = { "Corolla", "Onix", "Mazda 3", "Logan", "Picanto", "Fiesta", "March" };
+        return referencias[rand() % 7];
+    }
+    if (tipo == "Moto") {
+        string referencias[] = { "CB125", "FZ25", "GSX150", "NKD125", "Pulsar200", "Duke200" };
+        return referencias[rand() % 6];
+    }
+    string referencias[] = { "Mountain", "Scale", "Marlin", "Talon", "Rockhopper", "Gravel" };
+    return referencias[rand() % 6];
+}
+
+// ==========================================
+// GESTIÓN DE LA LISTA ENLAZADA
+// ==========================================
+void insertarLista(Vehiculo v)
+{
+    Nodo* nuevo = new Nodo;
+    nuevo->vehiculo = v;
+    nuevo->siguiente = nullptr;
+
+    if (cabeza == nullptr)
+    {
+        cabeza = nuevo;
+    }
+    else
+    {
+        Nodo* actual = cabeza;
+        while (actual->siguiente != nullptr)
+        {
+            actual = actual->siguiente;
+        }
+        actual->siguiente = nuevo;
+    }
+}
+
+void eliminarLista(string placa)
+{
+    Nodo* actual = cabeza;
+    Nodo* anterior = nullptr;
+
+    while (actual != nullptr)
+    {
+        if (actual->vehiculo.placa == placa)
+        {
+            if (anterior == nullptr)
+            {
+                cabeza = actual->siguiente;
+            }
+            else
+            {
+                anterior->siguiente = actual->siguiente;
+            }
+            delete actual;
+            return;
+        }
+        anterior = actual;
+        actual = actual->siguiente;
+    }
+}
+
+int buscarPuesto(string tipo)
+{
+    int inicio = 0, fin = 0;
+
+    if (tipo == "Carro") { inicio = 0; fin = 25; }       // 0 al 24 (25 cajones)
+    else if (tipo == "Moto") { inicio = 25; fin = 40; }  // 25 al 39 (15 cajones)
+    else { inicio = 40; fin = 50; }                      // 40 al 49 (10 cajones)
+
+    for (int i = inicio; i < fin; i++)
+    {
+        if (!puestoOcupado(i))
+        {
+            return i;
+        }
+    }
+    return -1; // Sin cupo
+}
+
+// ==========================================
+// FUNCIONES PRINCIPALES DEL PARQUEADERO
+// ==========================================
+void ingresarVehiculo()
+{
+    Vehiculo v;
+    int numeroTipo = rand() % 3;
+
+    if (numeroTipo == 0) { v.tipo = "Carro"; v.tarifa = 135; }
+    else if (numeroTipo == 1) { v.tipo = "Moto"; v.tarifa = 74; }
+    else { v.tipo = "Bicicleta"; v.tarifa = 28; }
+
+    int puesto = buscarPuesto(v.tipo);
+    if (puesto == -1)
+    {
+        cout << "\n[AVISO] No hay cupos disponibles para el tipo: " << v.tipo << endl;
+        return;
+    }
+
+    do {
+        v.placa = generarPlaca();
+    } while (buscarNodo(v.placa) != nullptr);
+
+    v.propietario = generarPropietario();
+    v.marca = generarMarca(v.tipo);
+    v.referencia = generarReferencia(v.tipo);
+    v.horaEntrada = 7 + rand() % 13; // Desde las 07:00 hasta las 19:00
+    v.minutoEntrada = rand() % 60;
+    v.horaSalida = 0;
+    v.minutoSalida = 0;
+    v.puesto = puesto;
+
+    insertarLista(v);
+
+    cout << "\n[VEHICULO INGRESADO]\n";
+    cout << "Tipo: " << v.tipo << " | Placa: " << v.placa << " | Puesto: " << v.puesto + 1 << endl;
+    cout << "Propietario: " << v.propietario << " | Ingreso: " << formatearHoraMilitar(v.horaEntrada, v.minutoEntrada) << endl;
+}
+
+void llenarParqueaderoCompleto()
+{
+    int ingresados = 0;
+    for (int i = 0; i < 50; i++)
+    {
+        if (!puestoOcupado(i))
+        {
+            Vehiculo v;
+            if (i < 25) { v.tipo = "Carro"; v.tarifa = 135; }
+            else if (i < 40) { v.tipo = "Moto"; v.tarifa = 74; }
+            else { v.tipo = "Bicicleta"; v.tarifa = 28; }
+
+            do {
+                v.placa = generarPlaca();
+            } while (buscarNodo(v.placa) != nullptr);
+
+            v.propietario = generarPropietario();
+            v.marca = generarMarca(v.tipo);
+            v.referencia = generarReferencia(v.tipo);
+            v.horaEntrada = 7 + rand() % 10;
+            v.minutoEntrada = rand() % 60;
+            v.horaSalida = 0;
+            v.minutoSalida = 0;
+            v.puesto = i;
+
+            insertarLista(v);
+            ingresados++;
+        }
+    }
+    cout << "\n[EXITO] Se han completado " << ingresados << " vehiculos nuevos en el parqueadero.\n";
+}
+
+void liquidarVehiculo()
+{
+    if (cabeza == nullptr)
+    {
+        cout << "\n[AVISO] No hay vehiculos en el parqueadero para liquidar.\n";
+        return;
+    }
+
+    int cantidad = 0;
+    Nodo* actual = cabeza;
+    while (actual != nullptr)
+    {
+        cantidad++;
+        actual = actual->siguiente;
+    }
+
+    int posicion = rand() % cantidad;
+    actual = cabeza;
+    for (int i = 0; i < posicion; i++)
+    {
+        actual = actual->siguiente;
+    }
+
+    Vehiculo v = actual->vehiculo;
+
+    int minutosEntrada = v.horaEntrada * 60 + v.minutoEntrada;
+    int tiempo = 30 + rand() % 300; // Permanencia de 30 a 330 minutos
+    int minutosSalida = minutosEntrada + tiempo;
+
+    v.horaSalida = (minutosSalida / 60) % 24;
+    v.minutoSalida = minutosSalida % 60;
+
+    int valor = tiempo * v.tarifa;
+    caja += valor;
+    int puesto = v.puesto;
+
+    eliminarLista(v.placa);
+
+    cout << "\n[VEHICULO LIQUIDADO AUTOMATICAMENTE]\n";
+    cout << "------------------------------------\n";
+    cout << "Placa: " << v.placa << " | Tipo: " << v.tipo << endl;
+    cout << "Puesto liberado: " << puesto + 1 << endl;
+    cout << "Hora Entrada: " << formatearHoraMilitar(v.horaEntrada, v.minutoEntrada) << endl;
+    cout << "Hora Salida: " << formatearHoraMilitar(v.horaSalida, v.minutoSalida) << endl;
+    cout << "Minutos utilizados: " << tiempo << endl;
+    cout << "Total a pagar: $" << valor << endl;
+    cout << "Dinero acumulado en caja: $" << caja << endl;
+}
+
+void listarVehiculos()
+{
+    cout << "\n===============================================\n";
+    cout << "             LISTADO DE VEHICULOS ACTIVOS        \n";
+    cout << "===============================================\n";
+
+    Nodo* actual = cabeza;
+    bool hayVehiculos = false;
+
+    while (actual != nullptr)
+    {
+        hayVehiculos = true;
+        Vehiculo v = actual->vehiculo;
+
+        cout << "Puesto: " << v.puesto + 1  
+             << " | Tipo: " << v.tipo  
+             << " | Placa: " << v.placa  
+             << " | Ingreso: " << formatearHoraMilitar(v.horaEntrada, v.minutoEntrada) << endl;
+
+        actual = actual->siguiente;
+    }
+
+    if (!hayVehiculos)
+    {
+        cout << "El parqueadero esta vacio.\n";
+    }
+    cout << "-----------------------------------------------\n";
+    cout << "Dinero acumulado en caja: $" << caja << endl;
+}
+
+void buscarPorPlaca()
+{
+    if (cabeza == nullptr)
+    {
+        cout << "\nNo hay vehiculos registrados.\n";
+        return;
+    }
+
+    Nodo* actual = cabeza;
+    string placaAleatoria = actual->vehiculo.placa;
+    Nodo* encontrado = buscarNodo(placaAleatoria);
+
+    cout << "\n[BUSQUEDA AUTOMATICA POR PLACA]\n";
+    if (encontrado != nullptr)
+    {
+        Vehiculo v = encontrado->vehiculo;
+        cout << "Placa buscada: " << placaAleatoria << endl;
+        cout << "Vehiculo encontrado en Puesto: " << v.puesto + 1 << endl;
+        cout << "Tipo: " << v.tipo << " | Propietario: " << v.propietario << " | Ingreso: " << formatearHoraMilitar(v.horaEntrada, v.minutoEntrada) << endl;
+    }
+}
+
+void ordenarPorPlaca()
+{
+    if (cabeza == nullptr)
+    {
+        cout << "\nNo hay vehiculos para ordenar.\n";
+        return;
+    }
+
+    vector<Vehiculo> temporal;
+    Nodo* actual = cabeza;
+    while (actual != nullptr)
+    {
+        temporal.push_back(actual->vehiculo);
+        actual = actual->siguiente;
+    }
+
+    sort(temporal.begin(), temporal.end(), [](Vehiculo a, Vehiculo b) {
+        return a.placa > b.placa;
+    });
+
+    cout << "\n===============================================\n";
+    cout << "       VEHICULOS ORDENADOS POR PLACA (Z-A)       \n";
+    cout << "===============================================\n";
+    cout << "(Nota: Los puestos fisicos originales no se modifican)\n";
+    for (size_t i = 0; i < temporal.size(); i++)
+    {
+        cout << "Placa: " << temporal[i].placa  
+             << " | Tipo: " << temporal[i].tipo  
+             << " | Puesto real: " << temporal[i].puesto + 1 << endl;
+    }
+}
+
+// ==========================================
+// MENÚ PRINCIPAL
+// ==========================================
+void menu()
+{
+    cout << "\n";
+    cout << "============================================\n";
+    cout << "           SISTEMA DE PARQUEADERO           \n";
+    cout << "============================================\n";
+    cout << "1. Ingresar vehiculo individual (Aleatorio)\n";
+    cout << "2. Liquidar un vehiculo (Aleatorio)\n";
+    cout << "3. Listar todos los vehiculos activos\n";
+    cout << "4. Buscar vehiculo por placa\n";
+    cout << "5. Ordenar por placa descendente (Z-A)\n";
+    cout << "6. Salir\n";
+    cout << "============================================\n";
+    cout << "Seleccione una opcion: ";
+}
+
+int main()
+{
+    srand(time(NULL));
+
+    cout << "=== LLENADO AUTOMATICO INICIAL DE LOS 50 PUESTOS ===\n";
+    llenarParqueaderoCompleto();
+    listarVehiculos();
+
+    int opcion;
+    do
+    {
+        menu();
+        if (!(cin >> opcion))
+        {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            opcion = 0;
+        }
+
+        switch (opcion)
+        {
+            case 1:
+                ingresarVehiculo();
+                break;
+            case 2:
+                liquidarVehiculo();
+                break;
+            case 3:
+                listarVehiculos();
+                break;
+            case 4:
+                buscarPorPlaca();
+                break;
+            case 5:
+                ordenarPorPlaca();
+                break;
+            case 6:
+                cout << "\nFinalizando programa...\n";
+                break;
+            default:
+                cout << "\nOpcion invalida. Intente de nuevo.\n";
+                break;
+        }
+
+    } while (opcion != 6);
+
+    while (cabeza != nullptr)
+    {
+        Nodo* auxiliar = cabeza;
+        cabeza = cabeza->siguiente;
+        delete auxiliar;
+    }
+
+    cout << "\nCaja final consolidada: $" << caja << endl;
+    cout << "Programa terminado exitosamente.\n";
+
+    return 0;
+}
